@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图5.6.2 非齐次线性方程组解集的平移</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+        }
+
+        :root {
+            --ink: #172033;
+            --panel: #ffffff;
+            --paper: #f7f9fc;
+            --line: #d9e1ec;
+            --navy: #18315d;
+            --teal: #1c9aa2;
+            --red: #d84534;
+            --blue: #2f80c9;
+            --green: #2f9d68;
+            --violet: #8f4fb3;
+            --gold: #d79a21;
+            --muted: #64748b;
+            --shadow: 0 12px 28px rgba(23, 32, 51, 0.14);
+        }
+
+        body {
+            min-height: 100vh;
+            color: var(--ink);
+            background:
+                linear-gradient(135deg, rgba(24, 49, 93, 0.96), rgba(28, 154, 162, 0.84)),
+                repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 38px),
+                repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 38px);
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        .header {
+            padding: 20px 24px 18px;
+            text-align: center;
+            color: #fff;
+            background: rgba(10, 25, 47, 0.38);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            font-size: clamp(1.7rem, 3vw, 2.45rem);
+            line-height: 1.2;
+            margin-bottom: 10px;
+            font-weight: 760;
+            letter-spacing: 0;
+        }
+
+        .subtitle {
+            max-width: 1080px;
+            margin: 0 auto;
+            color: rgba(255, 255, 255, 0.88);
+            font-size: clamp(0.98rem, 1.6vw, 1.16rem);
+            line-height: 1.65;
+        }
+
+        .layout {
+            width: min(1540px, 100%);
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: minmax(285px, 360px) minmax(0, 1fr) minmax(300px, 380px);
+            gap: 20px;
+            flex: 1;
+        }
+
+        .panel,
+        .stage {
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.58);
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+
+        .panel {
+            padding: 20px;
+            align-self: start;
+        }
+
+        .panel h2 {
+            font-size: 1.16rem;
+            color: var(--navy);
+            margin-bottom: 14px;
+        }
+
+        .step-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .step-btn,
+        .control-btn {
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--ink);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+
+        .step-btn {
+            text-align: left;
+            padding: 12px 13px;
+        }
+
+        .step-btn:hover,
+        .control-btn:hover {
+            transform: translateY(-1px);
+            border-color: rgba(28, 154, 162, 0.7);
+            box-shadow: 0 7px 16px rgba(23, 32, 51, 0.12);
+        }
+
+        .step-btn.active {
+            border-color: var(--teal);
+            background: #eefafa;
+            box-shadow: inset 4px 0 0 var(--teal);
+        }
+
+        .step-name {
+            display: block;
+            font-size: 0.98rem;
+            font-weight: 760;
+            margin-bottom: 4px;
+        }
+
+        .step-formula {
+            display: block;
+            color: var(--muted);
+            font-family: "Cambria Math", "Times New Roman", serif;
+            font-size: 0.96rem;
+            line-height: 1.45;
+        }
+
+        .field {
+            margin: 16px 0;
+        }
+
+        .field label {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            color: #27364c;
+            font-size: 0.98rem;
+            margin-bottom: 8px;
+        }
+
+        .value-pill {
+            min-width: 64px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #eef3f8;
+            color: var(--navy);
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--teal);
+        }
+
+        .button-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .control-btn {
+            min-height: 42px;
+            font-weight: 720;
+        }
+
+        .control-btn.primary {
+            background: linear-gradient(135deg, var(--navy), var(--teal));
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .stage {
+            min-width: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stage-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 18px 0;
+            align-items: flex-start;
+        }
+
+        .stage-title h2 {
+            font-size: 1.28rem;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+
+        .stage-title p {
+            color: var(--muted);
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+
+        .formula-box {
+            min-width: 300px;
+            max-width: 430px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #f4f7fb;
+            border: 1px solid var(--line);
+            font-family: "Cambria Math", "Times New Roman", serif;
+            font-size: 1rem;
+            color: var(--navy);
+            text-align: center;
+            line-height: 1.45;
+        }
+
+        .canvas-wrap {
+            position: relative;
+            height: min(68vh, 650px);
+            min-height: 470px;
+            margin: 12px 18px 18px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--paper);
+            border: 1px solid var(--line);
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .hint {
+            position: absolute;
+            left: 14px;
+            bottom: 12px;
+            padding: 7px 10px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.84);
+            color: #344256;
+            border: 1px solid rgba(217, 225, 236, 0.9);
+            font-size: 0.86rem;
+        }
+
+        .readout-box {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #f8fafc;
+            padding: 13px 14px;
+            margin-bottom: 12px;
+        }
+
+        .readout-box strong {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--navy);
+            font-size: 0.98rem;
+        }
+
+        .readout-box p {
+            color: #37465c;
+            line-height: 1.55;
+            font-size: 0.94rem;
+        }
+
+        .math {
+            font-family: "Cambria Math", "Times New Roman", serif;
+        }
+
+        .legend {
+            display: grid;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: #344256;
+            font-size: 0.94rem;
+        }
+
+        .swatch {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 1px solid rgba(23, 32, 51, 0.14);
+            flex: 0 0 auto;
+        }
+
+        .footer {
+            padding: 12px 20px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.9);
+            background: rgba(10, 25, 47, 0.28);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 1120px) {
+            .layout {
+                grid-template-columns: 1fr;
+                max-width: 850px;
+            }
+        }
+
+        @media (max-width: 620px) {
+            .header {
+                padding: 17px 14px 16px;
+            }
+
+            .layout {
+                padding: 14px;
+                gap: 14px;
+            }
+
+            .panel {
+                padding: 16px;
+            }
+
+            .stage-top {
+                flex-direction: column;
+                padding: 16px 16px 0;
+            }
+
+            .formula-box {
+                width: 100%;
+                min-width: 0;
+                font-size: 0.93rem;
+            }
+
+            .canvas-wrap {
+                min-height: 420px;
+                height: 430px;
+                margin: 12px 16px 16px;
+            }
+
+            .button-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>图 5.6.2 非齐次线性方程组解集的平移</h1>
+        <p class="subtitle">在 Figure1.2.4 的三维平面直观基础上，展示非齐次方程组的解集如何由导出组的解空间平移得到。</p>
+    </header>
+
+    <main class="layout">
+        <section class="panel" aria-label="解集结构控制">
+            <h2>展示步骤</h2>
+            <div class="step-list" role="tablist" aria-label="非齐次解集结构步骤">
+                <button class="step-btn active" role="tab" aria-selected="true" data-step="0">
+                    <span class="step-name">0. 导出组解空间</span>
+                    <span class="step-formula">Ax = 0 的解平面 N(A)</span>
+                </button>
+                <button class="step-btn" role="tab" aria-selected="false" data-step="1">
+                    <span class="step-name">1. 取一个特解</span>
+                    <span class="step-formula">x = x0 是 Ax = b 的一个解</span>
+                </button>
+                <button class="step-btn" role="tab" aria-selected="false" data-step="2">
+                    <span class="step-name">2. 平移整个解空间</span>
+                    <span class="step-formula">x0 + N(A)</span>
+                </button>
+                <button class="step-btn" role="tab" aria-selected="false" data-step="3">
+                    <span class="step-name">3. 得到非齐次通解</span>
+                    <span class="step-formula">x = x0 + c1ξ1 + c2ξ2</span>
+                </button>
+            </div>
+
+            <div class="field">
+                <label for="shift">平移进度 <span class="value-pill" id="shiftValue">0%</span></label>
+                <input id="shift" type="range" min="0" max="100" value="0" step="1">
+            </div>
+            <div class="field">
+                <label for="view">观察角度 <span class="value-pill" id="viewValue">-24°</span></label>
+                <input id="view" type="range" min="-70" max="70" value="-24" step="1">
+            </div>
+            <div class="button-row">
+                <button class="control-btn primary" id="playBtn">播放平移</button>
+                <button class="control-btn" id="resetBtn">重置</button>
+            </div>
+        </section>
+
+        <section class="stage" aria-label="非齐次解集几何图">
+            <div class="stage-top">
+                <div class="stage-title">
+                    <h2 id="stageTitle">导出组的解空间</h2>
+                    <p id="stageSubtitle">齐次方程组 Ax = 0 的所有解构成过原点的平面 N(A)。</p>
+                </div>
+                <div class="formula-box" id="formulaBox">N(A) = Span{ξ1, ξ2}</div>
+            </div>
+            <div class="canvas-wrap">
+                <canvas id="graph" aria-label="非齐次线性方程组解集的平移几何图"></canvas>
+                <div class="hint">拖动平移进度，观察过原点的解空间如何平移到非齐次解集</div>
+            </div>
+        </section>
+
+        <aside class="panel" aria-label="当前读数">
+            <h2>当前读数</h2>
+            <div class="readout-box">
+                <strong>结构公式</strong>
+                <p class="math" id="formulaReadout">Ax = 0 的解集是 N(A)。</p>
+            </div>
+            <div class="readout-box">
+                <strong>几何含义</strong>
+                <p id="meaningReadout">导出组的解空间经过原点，是一个真正的向量空间。</p>
+            </div>
+            <div class="readout-box">
+                <strong>关键判别</strong>
+                <p id="propertyReadout">非齐次解集一般不过原点，因此通常不是线性子空间。</p>
+            </div>
+            <div class="legend">
+                <div class="legend-item"><span class="swatch" style="background:#2f80c9"></span>导出组解空间 N(A)</div>
+                <div class="legend-item"><span class="swatch" style="background:#2f9d68"></span>非齐次解集 x0 + N(A)</div>
+                <div class="legend-item"><span class="swatch" style="background:#d84534"></span>特解 x0</div>
+                <div class="legend-item"><span class="swatch" style="background:#8f4fb3"></span>基础解系 ξ1, ξ2</div>
+                <div class="legend-item"><span class="swatch" style="background:#d79a21"></span>平移向量</div>
+            </div>
+        </aside>
+    </main>
+
+    <footer class="footer">线性代数动态演示 | 第五章 线性方程组解集的结构 | 图 5.6.2</footer>
+
+    <script>
+        const canvas = document.getElementById("graph");
+        const ctx = canvas.getContext("2d");
+        const stepButtons = [...document.querySelectorAll(".step-btn")];
+        const shiftInput = document.getElementById("shift");
+        const viewInput = document.getElementById("view");
+        const shiftValue = document.getElementById("shiftValue");
+        const viewValue = document.getElementById("viewValue");
+        const playBtn = document.getElementById("playBtn");
+        const resetBtn = document.getElementById("resetBtn");
+        const stageTitle = document.getElementById("stageTitle");
+        const stageSubtitle = document.getElementById("stageSubtitle");
+        const formulaBox = document.getElementById("formulaBox");
+        const formulaReadout = document.getElementById("formulaReadout");
+        const meaningReadout = document.getElementById("meaningReadout");
+        const propertyReadout = document.getElementById("propertyReadout");
+
+        const colors = {
+            ink: "#172033",
+            grid: "#d9e1ec",
+            axis: "#344256",
+            homogeneous: "rgba(47, 128, 201, 0.28)",
+            homogeneousLine: "#2f80c9",
+            affine: "rgba(47, 157, 104, 0.32)",
+            affineLine: "#2f9d68",
+            particular: "#d84534",
+            basis: "#8f4fb3",
+            shift: "#d79a21",
+            muted: "#64748b"
+        };
+
+        const xi1 = [2.2, 0.2, -0.9];
+        const xi2 = [0.25, 2.0, 0.75];
+        const x0 = [0.85, -0.65, 1.35];
+
+        const state = {
+            step: 0,
+            shift: 0,
+            view: -24,
+            playing: false,
+            timer: null
+        };
+
+        const copy = [
+            {
+                title: "导出组的解空间",
+                subtitle: "齐次方程组 Ax = 0 的所有解构成过原点的平面 N(A)。",
+                box: "N(A) = Span{ξ1, ξ2}",
+                formula: "Ax = 0 的解集是 N(A)。",
+                meaning: "导出组的解空间经过原点，是一个真正的向量空间。",
+                property: "非齐次解集一般不过原点，因此通常不是线性子空间。"
+            },
+            {
+                title: "选定一个特解 x0",
+                subtitle: "只要找到 Ax = b 的一个解 x0，就能把齐次解空间作为方向空间。",
+                box: "Ax0 = b",
+                formula: "x0 是非齐次方程组 Ax = b 的一个特解。",
+                meaning: "特解 x0 决定平移的起点，但并不改变平面的方向。",
+                property: "任取 η ∈ N(A)，都有 A(x0 + η) = b。"
+            },
+            {
+                title: "平移导出组解空间",
+                subtitle: "把过原点的平面 N(A) 沿向量 x0 平移，得到与它平行的新平面。",
+                box: "x0 + N(A)",
+                formula: "非齐次解集 = x0 + N(A)。",
+                meaning: "所有非齐次解的终点落在同一个平移平面上。",
+                property: "两个非齐次解之差落在 N(A)，即 x1 - x2 ∈ N(A)。"
+            },
+            {
+                title: "非齐次方程组的通解",
+                subtitle: "若 ξ1, ξ2 是导出组的基础解系，则通解由一个特解加上自由方向给出。",
+                box: "x = x0 + c1ξ1 + c2ξ2",
+                formula: "x = x0 + c1ξ1 + c2ξ2，其中 c1, c2 为任意常数。",
+                meaning: "非齐次解集是仿射平面，不是过原点的线性空间。",
+                property: "这正是第 5.6 节定理中“特解 + 导出组通解”的几何图像。"
+            }
+        ];
+
+        function add(a, b) {
+            return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+        }
+
+        function scale(k, a) {
+            return [k * a[0], k * a[1], k * a[2]];
+        }
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            draw();
+        }
+
+        function box() {
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            return {
+                w,
+                h,
+                cx: w / 2,
+                cy: h * 0.58,
+                scale: Math.min(w, h) / 8.6,
+                yaw: state.view * Math.PI / 180,
+                pitch: -0.62
+            };
+        }
+
+        function project(p, b = box()) {
+            const cy = Math.cos(b.yaw);
+            const sy = Math.sin(b.yaw);
+            const x1 = p[0] * cy - p[2] * sy;
+            const z1 = p[0] * sy + p[2] * cy;
+            const cp = Math.cos(b.pitch);
+            const sp = Math.sin(b.pitch);
+            const y1 = p[1] * cp - z1 * sp;
+            return {
+                x: b.cx + x1 * b.scale,
+                y: b.cy - y1 * b.scale,
+                depth: z1
+            };
+        }
+
+        function drawLine(a, c, color, width = 1.5, dash = []) {
+            const pa = project(a);
+            const pc = project(c);
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.setLineDash(dash);
+            ctx.beginPath();
+            ctx.moveTo(pa.x, pa.y);
+            ctx.lineTo(pc.x, pc.y);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawArrow(vec, color, label, origin = [0, 0, 0], width = 3, shift = [8, -8]) {
+            const end = add(origin, vec);
+            const p = project(origin);
+            const q = project(end);
+            const angle = Math.atan2(q.y - p.y, q.x - p.x);
+            const head = 11;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(q.x, q.y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(q.x, q.y);
+            ctx.lineTo(q.x - head * Math.cos(angle - Math.PI / 6), q.y - head * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(q.x - head * Math.cos(angle + Math.PI / 6), q.y - head * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+            ctx.font = "700 15px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+            ctx.fillText(label, q.x + shift[0], q.y + shift[1]);
+            ctx.restore();
+        }
+
+        function drawPoint(point, color, label, shift = [8, -8]) {
+            const p = project(point);
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 4.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = "700 15px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+            ctx.fillText(label, p.x + shift[0], p.y + shift[1]);
+            ctx.restore();
+        }
+
+        function planeCorners(origin, size = 1.16) {
+            return [
+                add(origin, add(scale(-size, xi1), scale(-size, xi2))),
+                add(origin, add(scale(size, xi1), scale(-size, xi2))),
+                add(origin, add(scale(size, xi1), scale(size, xi2))),
+                add(origin, add(scale(-size, xi1), scale(size, xi2)))
+            ];
+        }
+
+        function drawPlane(origin, fill, stroke, label, dashed = false, labelAt = [1.0, 0.92]) {
+            const size = 1.16;
+            const corners = planeCorners(origin, size);
+            const points = corners.map(p => project(p));
+            ctx.save();
+            ctx.fillStyle = fill;
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = 2;
+            ctx.setLineDash(dashed ? [8, 6] : []);
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x, points[i].y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            for (let t = -1; t <= 1; t += 0.5) {
+                drawLine(add(origin, add(scale(-size, xi1), scale(t, xi2))), add(origin, add(scale(size, xi1), scale(t, xi2))), stroke, 0.8, dashed ? [5, 5] : []);
+                drawLine(add(origin, add(scale(t, xi1), scale(-size, xi2))), add(origin, add(scale(t, xi1), scale(size, xi2))), stroke, 0.8, dashed ? [5, 5] : []);
+            }
+
+            const lp = project(add(origin, add(scale(labelAt[0], xi1), scale(labelAt[1], xi2))));
+            ctx.save();
+            ctx.fillStyle = stroke;
+            ctx.font = "700 16px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+            ctx.fillText(label, lp.x + 8, lp.y - 8);
+            ctx.restore();
+        }
+
+        function drawAxes() {
+            drawLine([-3.2, 0, 0], [3.2, 0, 0], colors.axis, 1.8);
+            drawLine([0, -2.7, 0], [0, 2.8, 0], colors.axis, 1.8);
+            drawLine([0, 0, -3.2], [0, 0, 3.2], colors.axis, 1.8);
+            const labels = [
+                { p: [3.25, 0, 0], t: "x" },
+                { p: [0, 2.9, 0], t: "y" },
+                { p: [0, 0, 3.25], t: "z" }
+            ];
+            ctx.save();
+            ctx.fillStyle = colors.axis;
+            ctx.font = "700 15px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+            labels.forEach(item => {
+                const p = project(item.p);
+                ctx.fillText(item.t, p.x + 6, p.y - 6);
+            });
+            ctx.restore();
+        }
+
+        function drawGridBackground() {
+            const b = box();
+            ctx.clearRect(0, 0, b.w, b.h);
+            ctx.fillStyle = "#f7f9fc";
+            ctx.fillRect(0, 0, b.w, b.h);
+            ctx.save();
+            ctx.strokeStyle = colors.grid;
+            ctx.lineWidth = 1;
+            for (let i = -3; i <= 3; i++) {
+                drawLine([i, -2.5, -3], [i, -2.5, 3], colors.grid, 0.8);
+                drawLine([-3, -2.5, i], [3, -2.5, i], colors.grid, 0.8);
+            }
+            ctx.restore();
+        }
+
+        function currentShiftVector() {
+            const progress = state.shift / 100;
+            return scale(progress, x0);
+        }
+
+        function draw() {
+            drawGridBackground();
+            drawAxes();
+            const shiftVec = currentShiftVector();
+            const showAffine = state.step >= 2 || state.shift > 0;
+
+            drawPlane(
+                [0, 0, 0],
+                colors.homogeneous,
+                colors.homogeneousLine,
+                "N(A)",
+                state.step >= 2,
+                state.step >= 2 ? [-1.04, -0.96] : [1.0, 0.92]
+            );
+
+            if (state.step >= 1 || state.shift > 0) {
+                drawArrow(x0, colors.particular, "x0", [0, 0, 0], 3.4, [8, -10]);
+                drawPoint(x0, colors.particular, "特解 x0", [8, 18]);
+            }
+
+            if (showAffine) {
+                drawArrow(shiftVec, colors.shift, "平移", [0, 0, 0], 2.8, [8, 14]);
+                drawPlane(
+                    shiftVec,
+                    colors.affine,
+                    colors.affineLine,
+                    state.shift < 100 ? "移动中的平面" : "x0 + N(A)",
+                    false,
+                    [-0.82, 0.94]
+                );
+            }
+
+            if (state.step >= 3 || state.shift >= 100) {
+                const sample = add(x0, add(scale(0.72, xi1), scale(-0.45, xi2)));
+                drawPoint(sample, colors.affineLine, "x", [8, -12]);
+                drawLine(x0, sample, colors.basis, 2.2, [6, 5]);
+                drawArrow(scale(0.72, xi1), colors.basis, "c1ξ1", x0, 2.4, [4, -8]);
+                drawArrow(scale(-0.45, xi2), colors.basis, "c2ξ2", add(x0, scale(0.72, xi1)), 2.4, [4, 14]);
+            } else {
+                drawArrow(scale(0.72, xi1), colors.basis, "ξ1", [0, 0, 0], 2.4, [4, -8]);
+                drawArrow(scale(0.62, xi2), colors.basis, "ξ2", [0, 0, 0], 2.4, [4, 14]);
+            }
+
+            drawPoint([0, 0, 0], colors.ink, "O", [8, 18]);
+            updateText();
+        }
+
+        function updateText() {
+            const data = copy[state.step];
+            stageTitle.textContent = data.title;
+            stageSubtitle.textContent = data.subtitle;
+            formulaBox.textContent = data.box;
+            formulaReadout.textContent = data.formula;
+            meaningReadout.textContent = data.meaning;
+            propertyReadout.textContent = data.property;
+            shiftValue.textContent = `${state.shift}%`;
+            viewValue.textContent = `${state.view}°`;
+            stepButtons.forEach(button => {
+                const active = Number(button.dataset.step) === state.step;
+                button.classList.toggle("active", active);
+                button.setAttribute("aria-selected", String(active));
+            });
+        }
+
+        function setStep(step) {
+            state.step = Number(step);
+            if (state.step === 0) state.shift = 0;
+            if (state.step === 1 && state.shift < 20) state.shift = 0;
+            if (state.step === 2 && state.shift < 100) state.shift = 55;
+            if (state.step === 3) state.shift = 100;
+            shiftInput.value = state.shift;
+            draw();
+        }
+
+        function setShift(value) {
+            state.shift = Math.max(0, Math.min(100, Math.round(Number(value))));
+            if (state.shift === 0) state.step = Math.min(state.step, 1);
+            if (state.shift > 0 && state.shift < 100) state.step = 2;
+            if (state.shift === 100) state.step = 3;
+            shiftInput.value = state.shift;
+            draw();
+        }
+
+        function togglePlay() {
+            state.playing = !state.playing;
+            playBtn.textContent = state.playing ? "暂停" : "播放平移";
+            if (state.playing) {
+                state.step = 2;
+                state.shift = 0;
+                state.timer = setInterval(() => {
+                    const next = state.shift + 2;
+                    if (next >= 100) {
+                        setShift(100);
+                        togglePlay();
+                    } else {
+                        setShift(next);
+                    }
+                }, 45);
+            } else {
+                clearInterval(state.timer);
+                state.timer = null;
+            }
+        }
+
+        stepButtons.forEach(button => {
+            button.addEventListener("click", () => setStep(button.dataset.step));
+        });
+        shiftInput.addEventListener("input", event => setShift(event.target.value));
+        viewInput.addEventListener("input", event => {
+            state.view = Number(event.target.value);
+            draw();
+        });
+        playBtn.addEventListener("click", togglePlay);
+        resetBtn.addEventListener("click", () => {
+            if (state.playing) togglePlay();
+            state.step = 0;
+            state.shift = 0;
+            state.view = -24;
+            shiftInput.value = 0;
+            viewInput.value = -24;
+            draw();
+        });
+        window.addEventListener("resize", resizeCanvas);
+
+        resizeCanvas();
+    </script>
+</body>
+</html>
